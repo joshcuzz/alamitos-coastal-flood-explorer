@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
+<title>Alamitos–Naples Coastal Flood Explorer</title>
+
+<link rel="stylesheet"
+ href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script
+ src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
+
+<style>
+
+* {box-sizing:border-box}
+
+:root {
+  --navy:#15354d;
+  --blue:#246d99;
+  --border:#dce3e8;
+  --muted:#657683;
+}
+
+body {
+  margin:0;
+  color:#263b4b;
+  background:#f5f7f9;
+  font:14px/1.45 system-ui,Arial,sans-serif;
+}
+
+header {
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:66px;
+  background:var(--navy);
+  color:white;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 22px;
+  z-index:1000;
+}
+
+header h1 {
+  margin:0;
+  font-size:21px;
+  font-weight:600;
+}
+
+header p {
+  margin:3px 0 0;
+  font-size:12px;
+  color:#c7dce8;
+}
+
+.prototype {
+  border:1px solid #7893a5;
+  border-radius:4px;
+  padding:6px 10px;
+  font-size:11px;
+  white-space:nowrap;
+}
+
+#panel {
+  position:absolute;
+  top:66px;
+  bottom:0;
+  left:0;
+  width:335px;
+  background:white;
+  overflow:auto;
+  padding:18px;
+  border-right:1px solid var(--border);
+}
+
+#map {
+  position:absolute;
+  inset:66px 0 0 335px;
+}
+
+.section {
+  padding:16px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.section:first-child {
+  padding-top:0;
+}
+
+.section h2 {
+  font-size:13px;
+  margin:0 0 10px;
+  color:var(--navy);
+}
+
+label {
+  font-size:12px;
+}
+
+select {
+  width:100%;
+  padding:9px;
+  margin:6px 0 12px;
+  background:white;
+  border:1px solid #bac9d3;
+  border-radius:5px;
+  color:#263b4b;
+  font:inherit;
+}
+
+input[type=range] {
+  width:100%;
+  accent-color:var(--blue);
+}
+
+input[type=checkbox] {
+  accent-color:var(--blue);
+}
+
+.mode-buttons {
+  display:grid;
+  grid-template-columns:1fr;
+  gap:6px;
+}
+
+.mode-buttons button {
+  background:white;
+  border:1px solid #b8c8d2;
+  border-radius:5px;
+  padding:10px 12px;
+  cursor:pointer;
+  font:inherit;
+  font-size:13px;
+  text-align:left;
+  color:var(--navy);
+}
+
+.mode-buttons button.active {
+  background:var(--navy);
+  border-color:var(--navy);
+  color:white;
+}
+
+.scenario-value {
+  font-size:35px;
+  font-weight:650;
+  letter-spacing:-1px;
+  color:var(--navy);
+  margin:3px 0;
+}
+
+.scenario-subtitle {
+  font-size:12px;
+  color:var(--muted);
+}
+
+.slider-labels {
+  display:flex;
+  justify-content:space-between;
+  font-size:10px;
+  color:var(--muted);
+}
+
+.note {
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.5;
+}
+
+.stats-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:12px;
+}
+
+.stat {
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:5px;
+}
+
+.stat-label {
+  font-size:10px;
+  color:var(--muted);
+}
+
+.stat-value {
+  font-size:21px;
+  font-weight:600;
+  color:var(--navy);
+}
+
+.check-row {
+  display:flex;
+  gap:7px;
+  align-items:center;
+  margin:8px 0;
+}
+
+.legend-row {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:5px 0;
+  font-size:12px;
+}
+
+.chip {
+  width:21px;
+  height:12px;
+  border-radius:2px;
+  display:inline-block;
+  flex-shrink:0;
+}
+
+#mapLegend {
+  background:rgba(255,255,255,0.97);
+  padding:13px 16px;
+  border-radius:6px;
+  box-shadow:0 1px 8px #0003;
+  min-width:175px;
+}
+
+.legend-title {
+  font-size:13px;
+  font-weight:650;
+  margin-bottom:9px;
+}
+
+.query-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+  margin:8px 0;
+}
+
+.query-table td {
+  padding:5px 3px;
+  border-bottom:1px solid #e9edf0;
+}
+
+.query-table td:last-child {
+  text-align:right;
+  font-weight:600;
+}
+
+.query-bar-row {
+  display:grid;
+  grid-template-columns:38px 1fr 48px;
+  align-items:center;
+  gap:7px;
+  margin:7px 0;
+  font-size:11px;
+}
+
+.query-track {
+  background:#edf1f4;
+  height:15px;
+  border-radius:3px;
+  overflow:hidden;
+}
+
+.query-bar {
+  background:#397da6;
+  height:100%;
+}
+
+.trajectory {
+  width:100%;
+  cursor:zoom-in;
+  margin-top:10px;
+  border:1px solid #e0e5e9;
+}
+
+#loading {
+  position:fixed;
+  inset:66px 0 0 0;
+  background:#ffffffeb;
+  z-index:2000;
+  display:grid;
+  place-items:center;
+  font-size:16px;
+  color:var(--navy);
+}
+
+[hidden] {
+  display:none !important;
+}
+
+a {color:#236c9a}
+
+@media(max-width:740px) {
+
+  header {
+    height:70px;
+    padding:0 12px;
+  }
+
+  header h1 {font-size:16px}
+
+  .prototype {display:none}
+
+  #panel {
+    top:auto;
+    bottom:0;
+    width:100%;
+    height:42vh;
+    z-index:1000;
+  }
+
+  #map {
+    inset:70px 0 42vh 0;
+  }
+
+  #mapLegend {
+    padding:8px;
+    min-width:120px;
+  }
+
+  .legend-row {
+    font-size:10px;
+  }
+}
+
+
+details {
+  margin-top:10px;
+}
+
+summary {
+  cursor:pointer;
+  font-size:12px;
+  font-weight:600;
+  color:var(--navy);
+  padding:5px 0;
+}
+
+summary:hover {
+  color:var(--blue);
+}
+
+.section {
+  padding:12px 0;
+}
+
+.mode-buttons button {
+  padding:8px 12px;
+}
+
+.scenario-value {
+  font-size:32px;
+}
+
+.query-bar.estimated {
+  background:#83a9bf;
+}
+
+.query-key {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:10px;
+  color:#657683;
+  margin:6px 0;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+ <div>
+  <h1>Alamitos–Naples Coastal Flood Explorer</h1>
+  <p>Regional sea-level projections · Local coastal impacts</p>
+ </div>
+
+ <span class="prototype">PRELIMINARY RESEARCH PROTOTYPE</span>
+
+</header>
+
+<div id="map"></div>
+
+<aside id="panel">
+
+ <section class="section">
+
+  <h2>Explore scenarios</h2>
+
+  <div class="mode-buttons">
+
+   <button data-mode="year" class="active">
+    Future climate projections
+   </button>
+
+   <button data-mode="slr">
+    Sea-level-rise sensitivity
+   </button>
+
+   <button data-mode="protection">
+    Coastal protection
+   </button>
+
+  </div>
+
+ </section>
+
+ <section class="section" id="scenarioSection">
+
+  <h2 id="scenarioHeading">Projection year</h2>
+
+  <div id="scenarioValue" class="scenario-value"></div>
+
+  <div id="scenarioSubtitle"
+       class="scenario-subtitle"></div>
+
+  <input id="scenarioSlider"
+         type="range"
+         min="0" max="4" step="1" value="0">
+
+  <div id="sliderLabels"
+       class="slider-labels"></div>
+
+  <p id="scenarioNote" class="note"></p>
+
+  <div id="components"></div>
+
+  <details id="trajectorySection">
+    <summary>Sea-level projection trajectory</summary>
+
+   <a href="rsl_trajectory.png" target="_blank">
+
+    <img src="rsl_trajectory.png"
+         class="trajectory"
+         alt="Davis relative sea-level trajectory">
+
+   </a>
+
+   <p class="note">
+    Davis RCP8.5 · Member 1 · Relative to 2025
+   </p>
+
+  </details>
+
+ </section>
+
+ <section class="section">
+
+  <h2>Map display</h2>
+
+  <select id="metric"></select>
+
+  <label for="opacity">Flood overlay opacity</label>
+
+  <input id="opacity" type="range"
+         min="0" max="1" step=".05" value=".85">
+
+  <label class="check-row">
+
+   <input type="checkbox" id="showWeirs" checked>
+
+   Show seawall locations
+
+  </label>
+
+  <label class="check-row">
+
+   <input type="checkbox" id="showDomain">
+
+   Show model domain
+
+  </label>
+
+  <label class="check-row">
+
+   <input type="checkbox" id="showOutsideMask" checked>
+
+   Shade unmodeled areas
+
+  </label>
+
+ </section>
+
+ <section class="section" id="statsSection">
+
+  <details>
+    <summary>Modeled flood exposure statistics</summary>
+
+  <div class="stats-grid" id="stats"></div>
+
+  <p class="note">
+   Lidar-covered analysis area, including coastal
+   and intertidal surfaces. Not developed-land area.
+  </p>
+
+ </details>
+ </section>
+
+ <section class="section">
+
+  <h2>USGS CoSMoS comparison</h2>
+
+  <div id="cosmosScenarioControls">
+
+   <label for="cosmosScenario">
+    CoSMoS sea-level scenario
+   </label>
+
+   <select id="cosmosScenario"></select>
+
+  </div>
+
+  <div id="cosmosChecks"></div>
+
+  <p class="note" id="cosmosNote"></p>
+
+  <p class="note">
+   Background conditions (W000).
+   CoSMoS maps scenario-based inundation extent,
+   not annual flood frequency.
+   <a href="https://ourcoastourfuture.org/hazard-map/"
+      target="_blank" rel="noopener">
+    Explore original CoSMoS maps
+   </a>.
+  </p>
+
+ </section>
+
+ <section class="section">
+
+  <h2>Location query</h2>
+
+  <p class="note">
+   Click a location on the map to inspect terrain,
+   coastal-access thresholds and modeled flood-day
+   progression from 2025 to 2100.
+  </p>
+
+ </section>
+
+ <section class="section">
+
+  <details>
+    <summary>Scientific methodology and limitations</summary>
+
+  <p class="note">
+   Annual SFINCS simulations at 20 m computational
+   resolution, mapped onto approximately 2 m terrain.
+   Water-level forcing is based on 2025 conditions,
+   shifted by prescribed relative sea-level increments.
+  </p>
+
+  <p class="note">
+   Flood frequency counts days with modeled inundation
+   exceeding 5 cm, using 363 complete California-local
+   calendar days and an idealized Norwalk-style
+   effective-drainage correction.
+  </p>
+
+  <p class="note">
+   Future-year maps interpolate flood-day counts
+   between neighboring SFINCS simulations.
+   Hydraulic threshold behavior may not be captured
+   accurately by linear interpolation.
+  </p>
+
+  <p class="note">
+   Davis regional relative sea level combines
+   bilinearly interpolated GRD change with mean
+   offshore sterodynamic change, referenced to 2025.
+   This is one climate ensemble member, not an
+   uncertainty range.
+  </p>
+
+  <p class="note">
+   Seawall geometry is provisional. Results are
+   preliminary and are not validated observations
+   of street flooding or operational flood forecasts.
+  </p>
+
+  <p class="note">
+   Transparent areas represent zero flood days
+   or unavailable data. Click to distinguish them.
+  </p>
+
+ </details>
+ </section>
+
+</aside>
+
+<div id="loading">Loading coastal flood explorer…</div>
+
+<script>
+
+async function start(){
+
+ const response=await fetch('metadata.json');
+
+ if(!response.ok){
+   throw new Error('Cannot load metadata.json');
+ }
+
+ const meta=await response.json();
+
+ const tags=['000','025','050','075','100'];
+ const years=['2025','2030','2050','2075','2100'];
+
+ const $=id=>document.getElementById(id);
+
+ const map=L.map('map',{maxZoom:21,zoomSnap:0.25});
+
+ const satellite=L.tileLayer(
+   'https://server.arcgisonline.com/ArcGIS/rest/services/'
+   +'World_Imagery/MapServer/tile/{z}/{y}/{x}',
+   {
+     maxNativeZoom:19,maxZoom:21,
+     attribution:'Imagery &copy; Esri and contributors'
+   }
+ ).addTo(map);
+
+ const streets=L.tileLayer(
+   'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+   {
+     maxNativeZoom:19,maxZoom:21,
+     attribution:'&copy; OpenStreetMap contributors'
+   }
+ );
+
+ L.control.layers(
+   {'Satellite':satellite,'Street map':streets},
+   null,{position:'topleft'}
+ ).addTo(map);
+
+ L.control.scale({
+   imperial:true,metric:true
+ }).addTo(map);
+
+ const sw=L.CRS.EPSG3857.unproject(
+   L.point(meta.bounds[0],meta.bounds[1])
+ );
+
+ const ne=L.CRS.EPSG3857.unproject(
+   L.point(meta.bounds[2],meta.bounds[3])
+ );
+
+ const bounds=L.latLngBounds(sw,ne);
+
+ map.fitBounds(bounds,{zoomSnap:0});
+
+ for(const [name,z] of [
+   ['floodPane',410],
+   ['cosmosPane',430],
+   ['wallPane',450]
+ ]){
+
+   map.createPane(name);
+   map.getPane(name).style.zIndex=z;
+ }
+
+ map.getPane('cosmosPane').style.pointerEvents='none';
+
+ const domainLayer=L.rectangle(bounds,{
+   color:'#ffffff',
+   weight:2,
+   dashArray:'6 5',
+   fill:false,
+   interactive:false
+ });
+
+
+ // Shade the region outside the modeled domain.
+
+ map.createPane('outsideMaskPane');
+ map.getPane('outsideMaskPane').style.zIndex=405;
+ map.getPane('outsideMaskPane').style.pointerEvents='none';
+
+ const outsideMask=L.polygon([
+
+   [
+     [-85,-180],
+     [-85,180],
+     [85,180],
+     [85,-180]
+   ],
+
+   [
+     [sw.lat,sw.lng],
+     [ne.lat,sw.lng],
+     [ne.lat,ne.lng],
+     [sw.lat,ne.lng]
+   ]
+
+ ],{
+   pane:'outsideMaskPane',
+   stroke:false,
+   fillColor:'#a4a9af',
+   fillOpacity:0.72,
+   fillRule:'evenodd',
+   interactive:false,
+   smoothFactor:0
+ }).addTo(map);
+
+ $('showOutsideMask').onchange=e=>{
+
+   if(e.target.checked){
+     outsideMask.addTo(map);
+   }else{
+     map.removeLayer(outsideMask);
+   }
+ };
+
+ const wallLayer=L.geoJSON(meta.structures,{
+
+   pane:'wallPane',
+
+   style:f=>({
+     color:f.properties.name.includes('BELMONT')
+       ? '#ffea00':'#ff6633',
+     weight:3,
+     opacity:1
+   }),
+
+   onEachFeature:(f,l)=>{
+
+     const p=f.properties;
+
+     l.bindTooltip(
+       p.name+' | Crest: '+
+       p.crest_min.toFixed(2)+'–'+
+       p.crest_max.toFixed(2)+' m NAVD88'
+     );
+   }
+
+ }).addTo(map);
+
+ let mode='year';
+ let currentOverlay=null;
+
+ const positions={year:0,slr:0};
+
+ const overlays={};
+
+ // ======================================
+ // LEGENDS
+ // ======================================
+
+ const dayLegend=[
+   ['#63d0df','1–10 days'],
+   ['#2296ca','11–30 days'],
+   ['#2865c3','31–100 days'],
+   ['#7635b5','101–200 days'],
+   ['#c52d6a','201–347 days'],
+   ['#80232e','348–363 days']
+ ];
+
+ const additionalLegend=[
+   ['#fcbba1','1–10 more days'],
+   ['#fc6a4a','11–30 more days'],
+   ['#de2d26','31–60 more days'],
+   ['#a50f15','61–100 more days'],
+   ['#67000d','101–363 more days']
+ ];
+
+ const preventedLegend=[
+   ['#c6dbef','1–10 fewer days'],
+   ['#6baed6','11–30 fewer days'],
+   ['#3182bd','31–60 fewer days'],
+   ['#08519c','61–100 fewer days'],
+   ['#08306b','101–363 fewer days'],
+   ...additionalLegend
+ ];
+
+ const accessLegend=[
+   ['#313695','Below 1.50 m'],
+   ['#4575b4','1.50–1.75 m'],
+   ['#74add1','1.75–2.00 m'],
+   ['#abd9e9','2.00–2.10 m'],
+   ['#fee090','2.10–2.20 m'],
+   ['#fdae61','2.20–2.30 m'],
+   ['#f46d43','2.30–2.50 m'],
+   ['#a50026','2.50 m and above']
+ ];
+
+ const legendControl=L.control({
+   position:'topright'
+ });
+
+ legendControl.onAdd=()=>{
+
+   const div=L.DomUtil.create('div');
+
+   div.id='mapLegend';
+
+   L.DomEvent.disableClickPropagation(div);
+   L.DomEvent.disableScrollPropagation(div);
+
+   return div;
+ };
+
+ legendControl.addTo(map);
+
+ function updateLegend(title,rows){
+
+   $('mapLegend').innerHTML=
+     '<div class="legend-title">'+title+'</div>'+
+     rows.map(([c,t])=>
+       '<div class="legend-row">'+
+       '<span class="chip" style="background:'+c+
+       '"></span>'+t+'</div>'
+     ).join('');
+ }
+
+ // ======================================
+ // COSMOS COMPARISON
+ // ======================================
+
+ const cosmosSpecs=[
+   {
+     key:'flood_extent',
+     label:'Modeled flood extent',
+     color:'#ff9900',dash:null,fill:.10
+   },
+   {
+     key:'low_lying',
+     label:'Low-lying disconnected areas',
+     color:'#e4cd35',dash:'5 4',fill:.15
+   },
+   {
+     key:'minimum',
+     label:'Minimum inundation estimate',
+     color:'#32cd32',dash:'5 4',fill:0
+   },
+   {
+     key:'maximum',
+     label:'Maximum inundation estimate',
+     color:'#ff3344',dash:'5 4',fill:0
+   }
+ ];
+
+ const cosmosCache={};
+ let activeCosmos=[];
+ let cosmosVersion=0;
+
+ $('cosmosScenario').innerHTML=tags.map(t=>
+   `<option value="${t}">
+     +${(Number(t)/100).toFixed(2)} m
+    </option>`
+ ).join('');
+
+ for(const spec of cosmosSpecs){
+
+   const row=document.createElement('label');
+   row.className='check-row';
+
+   row.innerHTML=
+     `<input type="checkbox" id="cosmos_${spec.key}">
+      <span class="chip"
+       style="border:2px ${spec.dash?'dashed':'solid'}
+       ${spec.color}"></span>
+      ${spec.label}`;
+
+   $('cosmosChecks').appendChild(row);
+
+   $('cosmos_'+spec.key).onchange=updateCosmos;
+ }
+
+ async function getCosmos(tag,spec){
+
+   const id=tag+'_'+spec.key;
+
+   if(cosmosCache[id])return cosmosCache[id];
+
+   const r=await fetch('cosmos_'+id+'.geojson');
+
+   if(!r.ok)throw new Error('Cannot load '+id);
+
+   const data=await r.json();
+
+   const layer=L.geoJSON(data,{
+     pane:'cosmosPane',
+     interactive:false,
+     style:{
+       color:spec.color,
+       weight:2,
+       opacity:1,
+       dashArray:spec.dash,
+       fillOpacity:spec.fill
+     }
+   });
+
+   cosmosCache[id]=layer;
+
+   return layer;
+ }
+
+ async function updateCosmos(){
+
+   const version=++cosmosVersion;
+
+   for(const layer of activeCosmos){
+     map.removeLayer(layer);
+   }
+
+   activeCosmos=[];
+
+   const tag=$('cosmosScenario').value;
+
+   const enabled=cosmosSpecs.filter(
+     spec=>$('cosmos_'+spec.key).checked
+   );
+
+   try{
+
+     const layers=await Promise.all(
+       enabled.map(spec=>getCosmos(tag,spec))
+     );
+
+     if(version!==cosmosVersion)return;
+
+     for(const layer of layers){
+
+       layer.addTo(map);
+       activeCosmos.push(layer);
+     }
+
+   }catch(err){
+
+     $('cosmosNote').textContent=String(err);
+   }
+ }
+
+ $('cosmosScenario').onchange=updateCosmos;
+
+ map.attributionControl.addAttribution(
+   'CoSMoS v3.0: USGS'
+ );
+
+ // ======================================
+ // SCENARIO CONTROLS
+ // ======================================
+
+ function selectedScenario(){
+
+   const i=Number($('scenarioSlider').value);
+
+   if(mode==='year'){
+     return meta.projections[years[i]];
+   }
+
+   if(mode==='slr'){
+     return meta.scenarios[tags[i]];
+   }
+
+   return meta.scenarios['000'];
+ }
+
+ function metricOptions(){
+
+   if(mode==='protection'){
+
+     $('metric').innerHTML=`
+       <option value="weirs">With provisional seawalls</option>
+       <option value="control">Without provisional seawalls</option>
+       <option value="difference">Flood days prevented</option>
+       <option value="access_weirs">Coastal access — seawalls</option>
+       <option value="access_control">Coastal access — control</option>
+     `;
+
+   }else{
+
+     $('metric').innerHTML=`
+       <option value="frequency">Annual flood frequency</option>
+       <option value="additional">Additional flood days</option>
+     `;
+   }
+ }
+
+ function switchMode(next){
+
+   if(mode!=='protection'){
+     positions[mode]=Number($('scenarioSlider').value);
+   }
+
+   mode=next;
+
+   document.querySelectorAll('[data-mode]').forEach(
+     b=>b.classList.toggle('active',b.dataset.mode===mode)
+   );
+
+   $('scenarioSection').hidden=mode==='protection';
+   $('statsSection').hidden=mode==='protection';
+   $('trajectorySection').hidden=mode!=='year';
+
+   if(mode!=='protection'){
+
+     $('scenarioSlider').value=positions[mode];
+
+     $('scenarioHeading').textContent=
+       mode==='year'?'Projection year':'Relative sea-level rise';
+
+     $('sliderLabels').innerHTML=(
+       mode==='year'?years:['0','0.25','0.50','0.75','1.00']
+     ).map(v=>'<span>'+v+'</span>').join('');
+   }
+
+   metricOptions();
+   update();
+ }
+
+ document.querySelectorAll('[data-mode]').forEach(
+   b=>b.onclick=()=>switchMode(b.dataset.mode)
+ );
+
+ function update(){
+
+   const i=Number($('scenarioSlider').value);
+   const scenario=selectedScenario();
+
+   if(mode==='year'){
+
+     $('scenarioValue').textContent=years[i];
+
+     $('scenarioSubtitle').textContent=
+       '+'+(scenario.rsl_m*100).toFixed(1)+
+       ' cm relative sea-level rise';
+
+     $('scenarioNote').textContent=
+       i===0
+       ? 'Present-day hydrodynamic simulation.'
+       : 'Interpolated between +'+
+         scenario.lower_slr_m.toFixed(2)+' m and +'+
+         scenario.upper_slr_m.toFixed(2)+' m simulations.';
+
+     $('components').innerHTML=`
+       <table class="query-table">
+        <tr><td>GRD contribution</td>
+        <td>${(scenario.grd_m*100).toFixed(1)} cm</td></tr>
+        <tr><td>Sterodynamic contribution</td>
+        <td>${(scenario.sd_m*100).toFixed(1)} cm</td></tr>
+       </table>
+     `;
+
+     // Default to nearest available CoSMoS
+     // increment, but identify it explicitly.
+
+     const nearest=tags.reduce((a,b)=>
+       Math.abs(Number(a)/100-scenario.rsl_m)<=
+       Math.abs(Number(b)/100-scenario.rsl_m)?a:b
+     );
+
+     $('cosmosScenario').value=nearest;
+     $('cosmosScenario').disabled=false;
+
+     $('cosmosNote').textContent=
+       'Comparison uses a discrete CoSMoS increment, '+
+       'not an exact future-year sea level. '+
+       'Select a neighboring scenario if desired.';
+
+   }else if(mode==='slr'){
+
+     $('scenarioValue').textContent=
+       '+'+scenario.rsl_m.toFixed(2)+' m';
+
+     $('scenarioSubtitle').textContent=
+       (scenario.rsl_m*3.28084).toFixed(2)+' ft';
+
+     $('scenarioNote').textContent=
+       'Direct SFINCS simulation with provisional seawalls '+
+       'and effective-drainage postprocessing.';
+
+     $('components').innerHTML='';
+
+     $('cosmosScenario').value=tags[i];
+     $('cosmosScenario').disabled=true;
+
+     $('cosmosNote').textContent=
+       'CoSMoS automatically matches the selected SLR increment.';
+
+   }else{
+
+     $('cosmosScenario').value='000';
+     $('cosmosScenario').disabled=true;
+
+     $('cosmosNote').textContent=
+       'Present-day CoSMoS comparison.';
+   }
+
+   const metric=$('metric').value;
+
+   let name;
+
+   if(mode==='protection'){
+     name=metric;
+   }else{
+     name=scenario[metric];
+   }
+
+   if(currentOverlay){
+
+     map.removeLayer(currentOverlay);
+   }
+
+   if(!overlays[name]){
+
+     overlays[name]=L.imageOverlay(
+       name+'.png',bounds,{
+         pane:'floodPane',
+         interactive:false
+       }
+     );
+   }
+
+   currentOverlay=overlays[name];
+
+   currentOverlay
+     .setOpacity(Number($('opacity').value))
+     .addTo(map);
+
+   if(metric==='additional'){
+
+     updateLegend(
+       'Additional annual flood days',
+       additionalLegend
+     );
+
+   }else if(metric==='difference'){
+
+     updateLegend(
+       'Flood days prevented',
+       preventedLegend
+     );
+
+   }else if(metric.startsWith('access')){
+
+     updateLegend(
+       'Coastal access (m NAVD88)',
+       accessLegend
+     );
+
+   }else{
+
+     updateLegend(
+       mode==='year'&&i>0
+       ?'Estimated annual flood days'
+       :'Annual potential flood days',
+       dayLegend
+     );
+   }
+
+   const s=scenario.stats;
+
+   $('stats').innerHTML=[
+     ['At least 1 day',s.any],
+     ['At least 30 days',s.frequent],
+     ['At least 120 days',s.chronic],
+     ['All 363 days',s.daily]
+   ].map(([label,value])=>`
+     <div class="stat">
+       <div class="stat-label">${label}</div>
+       <div class="stat-value">${value.toFixed(2)}</div>
+       <div class="stat-label">km²</div>
+     </div>
+   `).join('');
+
+   updateCosmos();
+ }
+
+ $('scenarioSlider').oninput=update;
+ $('metric').onchange=update;
+
+ $('opacity').oninput=e=>{
+
+   if(currentOverlay){
+     currentOverlay.setOpacity(Number(e.target.value));
+   }
+ };
+
+ $('showWeirs').onchange=e=>{
+
+   if(e.target.checked){
+     wallLayer.addTo(map);
+   }else{
+     map.removeLayer(wallLayer);
+   }
+ };
+
+ $('showDomain').onchange=e=>{
+
+   if(e.target.checked){
+     domainLayer.addTo(map);
+   }else{
+     map.removeLayer(domainLayer);
+   }
+ };
+
+ // ======================================
+ // LOCATION QUERIES
+ // ======================================
+
+ const queryCache={};
+
+ async function getQuery(name){
+
+   if(queryCache[name]){
+     return queryCache[name];
+   }
+
+   const img=new Image();
+
+   img.src='query_'+name+'.png';
+
+   await img.decode();
+
+   const canvas=document.createElement('canvas');
+
+   canvas.width=img.naturalWidth;
+   canvas.height=img.naturalHeight;
+
+   const ctx=canvas.getContext('2d',{
+     willReadFrequently:true
+   });
+
+   ctx.drawImage(img,0,0);
+
+   queryCache[name]=ctx;
+
+   return ctx;
+ }
+
+ function valueAt(ctx,latlng,scale=1){
+
+   const p=L.CRS.EPSG3857.project(latlng);
+
+   const [w,s,e,n]=meta.bounds;
+
+   if(p.x<w||p.x>=e||p.y<=s||p.y>n){
+
+     return null;
+   }
+
+   const x=Math.floor(
+     (p.x-w)/(e-w)*meta.width
+   );
+
+   const y=Math.floor(
+     (n-p.y)/(n-s)*meta.height
+   );
+
+   const rgb=ctx.getImageData(x,y,1,1).data;
+
+   if(rgb[2]!==255)return null;
+
+   return (rgb[0]+256*rgb[1]-32768)/scale;
+ }
+
+ function elevation(v){
+
+   return v===null
+     ? 'NoData'
+     : v.toFixed(2)+' m';
+ }
+
+ function dayValue(v){
+
+   return v===null
+     ? 'NoData'
+     : v+' days';
+ }
+
+ function bars(labels,values,interpolated=false){
+
+   return labels.map((label,i)=>{
+
+     const v=values[i];
+
+     return `
+       <div class="query-bar-row">
+        <span>${label}</span>
+        <div class="query-track">
+         <div class="query-bar ${interpolated&&i>0?'estimated':''}"
+          style="width:${v===null?0:100*v/363}%">
+         </div>
+        </div>
+        <span>${v===null?'N/A':v+' d'}</span>
+       </div>
+     `;
+   }).join('');
+ }
+
+ map.on('click',async e=>{
+
+   const queryMode=mode;
+
+   const popup=L.popup({
+     maxWidth:380,
+     minWidth:270
+   })
+   .setLatLng(e.latlng)
+   .setContent('Reading modeled values…')
+   .openOn(map);
+
+   try{
+
+     const names=[
+       'terrain','access_weirs',
+       'access_control','control','weirs',
+       ...years.map(y=>'davis'+y),
+       ...tags.map(t=>'slr'+t)
+     ];
+
+     const ctx=await Promise.all(
+       names.map(getQuery)
+     );
+
+     const values=ctx.map(
+       (c,i)=>valueAt(c,e.latlng,i<3?100:1)
+     );
+
+     const [terrain,access,accessControl,
+            control,weirs]=values;
+
+     const future=values.slice(5,10);
+
+     const sensitivity=values.slice(10,15);
+
+     if(future.every(v=>v===null)){
+
+       popup.setContent(
+         '<strong>No mapped annual flood-frequency data</strong>'+
+         '<p>Ground elevation: '+elevation(terrain)+'</p>'
+       );
+
+       return;
+     }
+
+     const prevented=control===null||weirs===null
+       ? null:control-weirs;
+
+     const rows=[
+       ['Ground elevation',elevation(terrain)],
+       ['Coastal access — seawalls',elevation(access)],
+       ['Coastal access — control',elevation(accessControl)],
+       ['2025 without seawalls',dayValue(control)],
+       ['2025 with seawalls',dayValue(weirs)],
+       ['Flood days prevented',dayValue(prevented)]
+     ];
+
+     const sensitivityMode=queryMode==='slr';
+
+     const graphLabels=sensitivityMode
+       ?['0 m','0.25','0.50','0.75','1.00']
+       :years;
+
+     const graphValues=sensitivityMode
+       ?sensitivity:future;
+
+     popup.setContent(
+       '<strong>Local coastal flood exposure</strong>'+
+       '<div class="note">Elevation datum: NAVD88</div>'+
+       '<table class="query-table">'+
+       rows.map(([a,b])=>
+         '<tr><td>'+a+'</td><td>'+b+'</td></tr>'
+       ).join('')+
+       '</table>'+
+       '<strong>'+
+       (sensitivityMode
+         ?'Flood days versus relative SLR'
+         :'Flood days through 2100')+
+       '</strong>'+
+       bars(graphLabels,graphValues,!sensitivityMode)+
+       (sensitivityMode?'':`
+         <div class="query-key">
+          <span style="background:#397da6;width:12px;height:10px"></span>
+          Simulated
+          <span style="background:#83a9bf;width:12px;height:10px"></span>
+          Interpolated
+         </div>
+       `)+
+       '<p class="note">'+
+       (sensitivityMode
+        ?'Direct simulations with effective-drainage correction.'
+        :'Davis RCP8.5 Member 1; future-year estimates are interpolated.')+
+       ' Maximum: 363 analyzed days.</p>'
+     );
+
+   }catch(err){
+
+     popup.setContent('Query error: '+String(err));
+   }
+
+ });
+
+ switchMode('year');
+
+ $('loading').hidden=true;
+}
+
+start().catch(err=>{
+
+ document.getElementById('loading').textContent=
+   'Unable to initialize viewer: '+String(err);
+
+});
+
+</script>
+
+</body>
+</html>
