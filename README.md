@@ -1,5 +1,13 @@
 # Alamitos–Naples Coastal Flood Explorer
 
+## Live interactive website
+
+**[Launch the Alamitos–Naples Coastal Flood Explorer](https://joshcuzz.github.io/alamitos-coastal-flood-explorer/)**
+
+Explore future coastal flooding, regional sea-level projections,
+seawall effectiveness and USGS CoSMoS comparisons.
+
+
 Preliminary research prototype connecting regional relative
 sea-level projections with local coastal flood-frequency modeling.
 
