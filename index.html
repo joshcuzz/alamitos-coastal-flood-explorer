@@ -460,7 +460,7 @@ summary:hover {
 
   <select id="metric"></select>
 
-  <label for="opacity">Flood overlay opacity</label>
+  <label for="opacity">Map overlay opacity</label>
 
   <input id="opacity" type="range"
          min="0" max="1" step=".05" value=".85">
@@ -542,7 +542,7 @@ summary:hover {
 
   <p class="note">
    Click a location on the map to inspect terrain,
-   coastal-access thresholds and modeled flood-day
+   seawall effectiveness and modeled flood-day
    progression from 2025 to 2100.
   </p>
 
@@ -791,6 +791,20 @@ async function start(){
    ['#a50026','2.50 m and above']
  ];
 
+
+ const terrainLegend=[
+   ['#183e70','Below −5 m'],
+   ['#3168a4','−5 to −2 m'],
+   ['#75b5da','−2 to 0 m'],
+   ['#31a354','0–1 m'],
+   ['#78c679','1–1.5 m'],
+   ['#c2e699','1.5–2 m'],
+   ['#ffeda0','2–2.5 m'],
+   ['#feb24c','2.5–3 m'],
+   ['#d97832','3–5 m'],
+   ['#8c512d','5 m and above']
+ ];
+
  const legendControl=L.control({
    position:'topright'
  });
@@ -972,8 +986,7 @@ async function start(){
        <option value="weirs">With provisional seawalls</option>
        <option value="control">Without provisional seawalls</option>
        <option value="difference">Flood days prevented</option>
-       <option value="access_weirs">Coastal access — seawalls</option>
-       <option value="access_control">Coastal access — control</option>
+       <option value="terrain">Ground elevation (NAVD88)</option>
      `;
 
    }else{
@@ -1138,6 +1151,13 @@ async function start(){
      updateLegend(
        'Flood days prevented',
        preventedLegend
+     );
+
+   }else if(metric==='terrain'){
+
+     updateLegend(
+       'Ground elevation (m NAVD88)',
+       terrainLegend
      );
 
    }else if(metric.startsWith('access')){
@@ -1348,8 +1368,6 @@ async function start(){
 
      const rows=[
        ['Ground elevation',elevation(terrain)],
-       ['Coastal access — seawalls',elevation(access)],
-       ['Coastal access — control',elevation(accessControl)],
        ['2025 without seawalls',dayValue(control)],
        ['2025 with seawalls',dayValue(weirs)],
        ['Flood days prevented',dayValue(prevented)]
