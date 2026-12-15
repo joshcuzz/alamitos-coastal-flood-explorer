@@ -415,6 +415,15 @@ summary:hover {
 
  </section>
 
+ <section class="section" id="protectionSection" hidden>
+   <h2>2025 tidal flooding</h2>
+   <p class="note">
+     Comparison of annual tidal flood frequency with
+     and without provisional seawalls under identical
+     2025 water-level conditions.
+   </p>
+ </section>
+
  <section class="section" id="scenarioSection">
 
   <h2 id="scenarioHeading">Projection year</h2>
@@ -506,7 +515,7 @@ summary:hover {
  </details>
  </section>
 
- <section class="section">
+ <section class="section" id="cosmosSection">
 
   <h2>USGS CoSMoS comparison</h2>
 
@@ -927,6 +936,8 @@ async function start(){
 
    activeCosmos=[];
 
+   if(mode==='protection')return;
+
    const tag=$('cosmosScenario').value;
 
    const enabled=cosmosSpecs.filter(
@@ -1000,9 +1011,7 @@ async function start(){
 
  function switchMode(next){
 
-   if(mode!=='protection'){
-     positions[mode]=Number($('scenarioSlider').value);
-   }
+   positions[mode]=Number($('scenarioSlider').value);
 
    mode=next;
 
@@ -1011,12 +1020,16 @@ async function start(){
    );
 
    $('scenarioSection').hidden=mode==='protection';
+   $('protectionSection').hidden=mode!=='protection';
+   map.closePopup();
+   $('cosmosSection').hidden=mode==='protection';
    $('statsSection').hidden=mode==='protection';
    $('trajectorySection').hidden=mode!=='year';
 
-   if(mode!=='protection'){
+   {
 
-     $('scenarioSlider').value=positions[mode];
+     $('scenarioSlider').value=
+       mode==='protection' ? 0 : (positions[mode] ?? 0);
 
      $('scenarioHeading').textContent=
        mode==='year'?'Projection year':'Relative sea-level rise';
@@ -1101,11 +1114,12 @@ async function start(){
 
    }else{
 
-     $('cosmosScenario').value='000';
-     $('cosmosScenario').disabled=true;
+     for(const option of $('metric').options){
+       option.disabled=false;
+     }
 
-     $('cosmosNote').textContent=
-       'Present-day CoSMoS comparison.';
+     $('components').innerHTML='';
+
    }
 
    const metric=$('metric').value;
@@ -1330,6 +1344,42 @@ async function start(){
    .openOn(map);
 
    try{
+
+     if(queryMode==='protection'){
+
+       const ctx=await Promise.all(
+         ['terrain','control','weirs'].map(getQuery)
+       );
+
+       const terrain=valueAt(ctx[0],e.latlng,100);
+       const control=valueAt(ctx[1],e.latlng,1);
+       const weirs=valueAt(ctx[2],e.latlng,1);
+
+       const prevented=control===null||weirs===null
+         ? null:control-weirs;
+
+       const rows=[
+         ['Ground elevation',elevation(terrain)],
+         ['Without seawalls',dayValue(control)],
+         ['With seawalls',dayValue(weirs)],
+         ['Flood days prevented',dayValue(prevented)]
+       ];
+
+       popup.setContent(
+         '<strong>2025 tidal flood exposure</strong>'+
+         '<div class="note">Elevation datum: NAVD88</div>'+
+         '<table class="query-table">'+
+         rows.map(([a,b])=>
+           '<tr><td>'+a+'</td><td>'+b+'</td></tr>'
+         ).join('')+
+         '</table>'+
+         '<p class="note">'+
+         'Direct 2025 simulations. Maximum: 363 analyzed days.'+
+         '</p>'
+       );
+
+       return;
+     }
 
      const names=[
        'terrain','access_weirs',
